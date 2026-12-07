@@ -116,12 +116,12 @@ function openArt(id){
   const a=ART_MAP[id]; if(!a) return;
   document.getElementById('art-title').textContent=a.t;
   const gname=a.g==='ann'?'校园公告':(a.g==='news'?'校园新闻':'部门新闻');
-  document.getElementById('art-meta').innerHTML='2026-'+a.d+' · '+gname+' · '+a.dept+(a.cid?' · 来源：<a href="'+artHref(a)+'" target="_blank" style="color:#0d4a7a;text-decoration:none;border-bottom:1px solid #cbd5e1">官网原文</a>':'');
+  document.getElementById('art-meta').innerHTML='2026-'+a.d+' · '+gname+' · '+a.dept+(a.cid?' · 来源：<a href="'+artHref(a)+'" target="_blank" style="color:#1266cc;text-decoration:none;border-bottom:1px solid #cbd5e1">官网原文</a>':'');
   document.getElementById('art-body').innerHTML=a.body.map(p=>'<p>'+p+'</p>').join('');
   const gen=document.getElementById('art-gen');
   if(a.gen){
     gen.innerHTML='<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'
-      +'<button class="btn" id="art-genbtn" style="background:#0d4a7a;color:#fff;border:0;cursor:pointer;font-family:inherit;font-size:14px;padding:12px 22px;border-radius:9px">生成'+a.gen.title+'</button>'
+      +'<button class="btn" id="art-genbtn" style="background:linear-gradient(135deg,#2a86ef,#0f55b6);color:#fff;border:0;cursor:pointer;font-family:inherit;font-size:14px;padding:12px 22px;border-radius:10px">生成'+a.gen.title+'</button>'
       +'<span style="font-size:12.5px;color:var(--sub)">下载一份 .doc，可打印、可填写</span></div>';
     document.getElementById('art-genbtn').onclick=()=>makeArtDoc(a);
   } else {
