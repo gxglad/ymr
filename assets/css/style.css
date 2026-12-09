@@ -81,7 +81,14 @@ img{display:block;max-width:100%}
 .shead a:hover{color:var(--brand)}
 
 /* 新闻 */
-.news{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+.news{display:grid;grid-template-columns:1.04fr 1fr;gap:22px}
+.ncol{display:flex;flex-direction:column;min-width:0}
+.ncol>.feat,.ncol>.listc,.ncol>.ncard{flex:1}
+.subh{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:.4px;margin:0 0 13px}
+.subh:before{content:"";width:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--brand3),var(--brand));flex:none}
+.subh small{font-size:10px;font-weight:400;color:var(--mute);letter-spacing:1.6px;text-transform:uppercase;margin-left:-2px}
+.subh.sm{font-size:13px;margin:2px 0 10px}
+.subh.sm:before{width:11px;height:2px}
 .feat{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:.22s;box-shadow:var(--shadow)}
 .feat:hover{box-shadow:var(--shadow2);transform:translateY(-2px);border-color:#cfe1f8}
 .feat img{width:100%;height:258px;object-fit:cover}
@@ -90,11 +97,11 @@ img{display:block;max-width:100%}
 .feat h3{font-size:18px;font-weight:600;line-height:1.55;margin:8px 0;color:var(--ink)}
 .feat p{font-size:13px;color:var(--sub);line-height:1.9}
 .feat .meta{font-size:12px;color:var(--mute);margin-top:12px}
-.listc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 24px;box-shadow:var(--shadow)}
+.listc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px;box-shadow:var(--shadow)}
 .listc li{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid #f0f5fc;align-items:baseline}
 .listc li:last-child{border-bottom:0}
 .listc .d{font-size:12px;color:var(--mute);flex:none;width:44px;letter-spacing:.3px}
-.listc a{flex:1;min-width:0;font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:.16s}
+.listc a{flex:1;min-width:0;font-size:13.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:.16s}
 .listc a:hover{color:var(--brand)}
 
 /* 公告 */

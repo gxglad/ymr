@@ -130,8 +130,8 @@ const TPL_SEED=[
  {id:"tpl2",name:"空白填写表",style:"form",cols:["项目","填写内容"]},
  {id:"tpl3",name:"报名登记表",style:"form",cols:["姓名","班级","联系电话","报名项目","备注"]}
 ];
-const KEY="zjg_arts_v1", TKEY="zjg_tpl_v1";
-let DATA=[], TPLS=[];
+const KEY="zjg_arts_v1", TKEY="zjg_tpl_v1", UKEY="zjg_users_v1";
+let DATA=[], TPLS=[], USERS=[], CUR=null;
 
 function load(){
   try{const s=localStorage.getItem(KEY); DATA = s?JSON.parse(s):JSON.parse(JSON.stringify(SEED));}catch(e){DATA=JSON.parse(JSON.stringify(SEED));}
@@ -142,6 +142,54 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 const GNAME={ann:'校园公告',news:'校园新闻',dept:'部门新闻'};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
+/* ---------- 账号与权限 ---------- */
+const PERMS=[{k:'ann',n:'校园公告'},{k:'news',n:'校园新闻'},{k:'dept',n:'部门新闻'},{k:'tpl',n:'表格模板'},{k:'data',n:'数据导入导出'}];
+const PN={ann:'校园公告',news:'校园新闻',dept:'部门新闻',tpl:'表格模板',data:'数据导入导出'};
+const USER_SEED=[
+  {u:'admin',p:'admin123',group:'超级管理员',role:'admin',perms:['ann','news','dept','tpl','data'],builtin:1},
+  {u:'editor',p:'editor123',group:'内容编辑',role:'editor',perms:['news','dept'],builtin:1}
+];
+function loadUsers(){
+  let arr=null;
+  try{const s=localStorage.getItem(UKEY); arr=s?JSON.parse(s):null;}catch(e){}
+  USERS = (Array.isArray(arr)&&arr.length)?arr:JSON.parse(JSON.stringify(USER_SEED));
+}
+function saveUsers(){ try{localStorage.setItem(UKEY,JSON.stringify(USERS));}catch(e){} }
+function isAdmin(){ return !!(CUR&&CUR.role==='admin'); }
+function contentG(){
+  if(!CUR) return [];
+  if(CUR.role==='admin') return ['ann','news','dept'];
+  return (CUR.perms||[]).filter(k=>k==='ann'||k==='news'||k==='dept');
+}
+function canG(g){ if(!CUR) return false; if(CUR.role==='admin') return true; return contentG().indexOf(g)>=0; }
+function canAccess(key){
+  if(!CUR) return false;
+  if(isAdmin()) return true;
+  if(key==='home') return true;
+  if(key==='list'||key==='new') return contentG().length>0;
+  if(key==='acc') return false;
+  return (CUR.perms||[]).indexOf(key)>=0;
+}
+function syncSelects(){
+  const gs=contentG();
+  const op=gs.map(g=>'<option value="'+g+'">'+GNAME[g]+'</option>').join('');
+  const ng=$('#n-g');
+  if(ng){ const cv=ng.value; ng.innerHTML=op||'<option value="">无栏目权限</option>'; if(gs.indexOf(cv)>=0) ng.value=cv; }
+  const fc=$('#fcat');
+  if(fc){ const cv=fc.value; fc.innerHTML='<option value="">全部栏目</option>'+op; if(cv&&gs.indexOf(cv)>=0) fc.value=cv; }
+}
+function applyPerms(){
+  $$('.side a').forEach(a=>{ a.style.display=canAccess(a.dataset.s)?'':'none'; });
+  const vis=$$('.side a').filter(a=>a.style.display!=='none');
+  if(!vis.some(a=>a.classList.contains('on'))&&vis.length){
+    $$('.side a').forEach(x=>x.classList.remove('on')); vis[0].classList.add('on');
+    $$('.sec').forEach(s=>s.classList.remove('on'));
+    const t=$('#s-'+vis[0].dataset.s); if(t) t.classList.add('on');
+  }
+  syncSelects();
+  if($('#who')&&CUR) $('#who').textContent=CUR.u+'（'+CUR.group+'）';
+}
+
 function renderAll(){
   $('#c-ann').textContent=DATA.filter(a=>a.g==='ann').length;
   $('#c-news').textContent=DATA.filter(a=>a.g==='news').length;
@@ -150,12 +198,12 @@ function renderAll(){
   $('#c-all').textContent=DATA.length;
   const rec=DATA.slice(-5).reverse();
   $('#recent').innerHTML=rec.map(a=>`<tr><td>${a.d}</td><td><span class="pill">${GNAME[a.g]}</span></td><td class="ti">${a.t}</td><td class="op"><a href="index.html" target="_blank">门户</a></td></tr>`).join('')||'<tr><td colspan="4" class="empty">还没有内容</td></tr>';
-  renderRows(); renderTpls();
+  renderRows(); renderTpls(); renderAccounts(); syncSelects();
   $('#n-tpl').innerHTML=TPLS.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
 }
 function renderRows(){
   const kw=($('#kw').value||'').trim(), f=$('#fcat').value;
-  let list=DATA.filter(a=>(!f||a.g===f)&&(!kw||a.t.includes(kw)||(a.dept||'').includes(kw)));
+  let list=DATA.filter(a=>canG(a.g)&&(!f||a.g===f)&&(!kw||a.t.includes(kw)||(a.dept||'').includes(kw)));
   list=list.slice().reverse();
   $('#rows').innerHTML=list.map(a=>`<tr><td>${a.d}</td><td><span class="pill">${GNAME[a.g]}</span></td><td class="ti">${a.t}</td><td>${a.dept||''}</td><td>${a.gen?'<span class="pill g">可生成</span>':'<span class="pill y">无</span>'}</td><td class="op"><button data-del="${a.id}">删除</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">没有匹配的内容</td></tr>';
 }
@@ -169,25 +217,88 @@ function renderTpls(){
   }).join('');
 }
 
-/* 登录 */
-$('#loginBtn').onclick=()=>{
-  const u=$('#u').value.trim(), p=$('#p').value;
-  if((u==='admin'&&p==='admin123')||(u==='editor'&&p==='editor123')){
-    sessionStorage.setItem('zjg_admin','1'); enter();
-  }else{ $('#err').style.display='block'; }
+/* ---------- 账号管理（仅管理员） ---------- */
+function permBoxes(){
+  const box=$('#a-perms');
+  if(!box||box.dataset.on) return;
+  box.dataset.on='1';
+  box.innerHTML=PERMS.map(p=>'<label><input type="checkbox" value="'+p.k+'"><span>'+p.n+'</span></label>').join('');
+}
+function permText(u){
+  if(u.role==='admin') return '全部权限';
+  const arr=(u.perms||[]).map(k=>PN[k]||k);
+  return arr.length?arr.join('、'):'—';
+}
+function renderAccounts(){
+  permBoxes();
+  const tb=$('#accRows'); if(!tb) return;
+  tb.innerHTML=USERS.map(u=>{
+    const time=u.c?new Date(u.c).toLocaleDateString('zh-CN'):'内置账号';
+    const del=(u.u==='admin')?'<span class="acc-dim">不可删除</span>':'<button data-delu="'+u.u+'">删除</button>';
+    return '<tr><td><b>'+u.u+'</b></td><td>'+(u.group||'未分组')+'</td><td>'+permText(u)+'</td><td class="acc-dim">'+time+'</td><td class="op">'+del+'</td></tr>';
+  }).join('')||'<tr><td colspan="5" class="empty">还没有账号</td></tr>';
+}
+if($('#a-add')) $('#a-add').onclick=()=>{
+  if(!isAdmin()){ toast('只有管理员可以注册账号'); return; }
+  const u=$('#a-u').value.trim(), p=$('#a-p').value.trim(), g=$('#a-g').value.trim();
+  if(!u||!p){ toast('账号和密码都要填'); return; }
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){ toast('账号用 3-20 位字母、数字或下划线'); return; }
+  if(p.length<6){ toast('密码至少 6 位'); return; }
+  loadUsers();
+  if(USERS.some(x=>x.u===u)){ toast('这个账号已经存在'); return; }
+  const perms=$$('#a-perms input:checked').map(c=>c.value);
+  if(!perms.length){ toast('至少勾选一项可管理的范围'); return; }
+  USERS.push({u,p,group:g||'未分组',role:'editor',perms,c:Date.now()});
+  saveUsers(); renderAccounts(); applyPerms();
+  $('#a-u').value=''; $('#a-p').value=''; $('#a-g').value='';
+  $$('#a-perms input:checked').forEach(c=>c.checked=false);
+  toast('账号 '+u+' 已注册，可直接用它登录');
 };
-$('#logout').onclick=e=>{e.preventDefault();sessionStorage.removeItem('zjg_admin');location.reload();};
-function enter(){ $('#login').style.display='none'; $('#app').style.display='block'; load(); renderAll(); }
-if(sessionStorage.getItem('zjg_admin')==='1') enter();
+if($('#accRows')) $('#accRows').onclick=e=>{
+  const u=e.target.dataset.delu; if(!u) return;
+  if(!isAdmin()){ toast('只有管理员可以删除账号'); return; }
+  if(u==='admin'){ toast('内置管理员不能删除'); return; }
+  loadUsers();
+  const acc=USERS.filter(x=>x.u===u)[0]; if(!acc) return;
+  if(!confirm('删除账号「'+u+'」？删除后该账号将无法登录。')) return;
+  USERS=USERS.filter(x=>x.u!==u);
+  saveUsers(); renderAccounts();
+  if(CUR&&CUR.u===u){ sessionStorage.removeItem('zjg_user'); location.reload(); return; }
+  toast('账号已删除');
+};
+
+/* 登录 */
+$('#loginBtn').onclick=doLogin;
+$('#u').onkeydown=e=>{ if(e.key==='Enter') doLogin(); };
+$('#p').onkeydown=e=>{ if(e.key==='Enter') doLogin(); };
+function doLogin(){
+  const u=$('#u').value.trim(), p=$('#p').value;
+  loadUsers();
+  const acc=USERS.filter(x=>x.u===u&&x.p===p)[0];
+  if(!acc){ $('#err').style.display='block'; return; }
+  $('#err').style.display='none';
+  sessionStorage.setItem('zjg_user',acc.u);
+  enter();
+}
+$('#logout').onclick=e=>{e.preventDefault();sessionStorage.removeItem('zjg_user');location.reload();};
+function enter(){
+  loadUsers();
+  CUR=USERS.filter(x=>x.u===sessionStorage.getItem('zjg_user'))[0]||null;
+  if(!CUR){ sessionStorage.removeItem('zjg_user'); $('#app').style.display='none'; $('#login').style.display='block'; return; }
+  $('#login').style.display='none'; $('#app').style.display='block';
+  load(); renderAll(); applyPerms();
+}
+enter();
 
 /* 导航 */
 $$('.side a').forEach(a=>a.onclick=e=>{
   e.preventDefault();
+  if(!canAccess(a.dataset.s)){ toast('当前账号没有这个模块的权限'); return; }
   $$('.side a').forEach(x=>x.classList.remove('on')); a.classList.add('on');
   $$('.sec').forEach(s=>s.classList.remove('on'));
   $('#s-'+a.dataset.s).classList.add('on');
 });
-$('#addBtn').onclick=()=>{ $$('.side a').forEach(x=>x.classList.toggle('on',x.dataset.s==='new')); $$('.sec').forEach(s=>s.classList.remove('on')); $('#s-new').classList.add('on'); };
+$('#addBtn').onclick=()=>{ if(!canAccess('new')){ toast('当前账号没有发布权限'); return; } $$('.side a').forEach(x=>x.classList.toggle('on',x.dataset.s==='new')); $$('.sec').forEach(s=>s.classList.remove('on')); $('#s-new').classList.add('on'); };
 
 /* 列表 */
 $('#kw').oninput=renderRows; $('#fcat').onchange=renderRows;
@@ -205,6 +316,7 @@ function resetForm(){
 $('#resetBtn').onclick=resetForm;
 $('#saveBtn').onclick=()=>{
   const g=$('#n-g').value, t=$('#n-t').value.trim(), d=$('#n-d').value.trim(), dept=$('#n-dept').value.trim();
+  if(!canG(g)){ toast('当前账号没有该栏目的发布权限'); return; }
   if(!t||!d||!dept){ toast('标题、日期、部门都要填'); return; }
   const body=$('#n-body').value.split('\n').map(s=>s.trim()).filter(Boolean);
   const kind=$('#n-kind').value;

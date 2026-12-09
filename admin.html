@@ -19,7 +19,7 @@
     <input id="p" type="password" value="admin123" autocomplete="current-password">
     <div class="err" id="err">账号或密码不正确</div>
     <button class="btn" id="loginBtn">登 录</button>
-    <div class="tip">演示账号：admin / admin123（内容管理员）<br>账号与数据只保存在本机浏览器里，不会上传服务器。</div>
+    <div class="tip">演示账号：admin / admin123（超级管理员）<br>其他账号请用管理员在后台「账号管理」里注册。<br>账号与数据只保存在本机浏览器里，不会上传服务器。</div>
     <a class="back" href="index.html">← 返回门户首页</a>
   </div>
 </div>
@@ -27,7 +27,7 @@
 <div id="app">
   <div class="top">
     <div class="l"><div class="seal">张</div><b>江苏省张家港中等专业学校</b><span>内容管理系统</span></div>
-    <div class="r"><a href="index.html" target="_blank">查看门户 →</a><a href="#" id="logout">退出</a></div>
+    <div class="r"><span class="who" id="who"></span><a href="index.html" target="_blank">查看门户 →</a><a href="#" id="logout">退出</a></div>
   </div>
   <div class="layout">
     <div class="side">
@@ -36,6 +36,7 @@
       <a href="#" data-s="new">发布内容</a>
       <a href="#" data-s="tpl">表格模板</a>
       <a href="#" data-s="data">数据导入导出</a>
+      <a href="#" data-s="acc">账号管理</a>
     </div>
     <div class="main">
 
@@ -147,6 +148,27 @@
           <h3>恢复初始数据</h3>
           <p class="hint">清掉本机改动，回到门户自带的 47 条内容。</p>
           <button class="btn danger" id="rstBtn">恢复初始</button>
+        </div>
+      </div>
+
+      <div class="sec" id="s-acc">
+        <h2 class="pt">账号管理</h2>
+        <p class="ps">仅管理员可见。账号保存在本机浏览器，下次登录仍有效；删除后该账号立即无法登录。</p>
+        <div class="card">
+          <h3>注册新账号</h3>
+          <p class="hint">账号、密码由管理员指定，分组名可以自定义，再勾选这个账号能管理的内容范围。</p>
+          <div class="grid3">
+            <div class="f"><label>账号 *</label><input id="a-u" placeholder="字母数字，3-20 位"></div>
+            <div class="f"><label>密码 *</label><input id="a-p" placeholder="至少 6 位"></div>
+            <div class="f"><label>分组名称</label><input id="a-g" placeholder="如：教学管理处"></div>
+          </div>
+          <div class="f"><label>可管理的范围（可多选）</label><div class="perm" id="a-perms"></div></div>
+          <button class="btn" id="a-add">注册账号</button>
+        </div>
+        <div class="card">
+          <h3>已有账号</h3>
+          <table><thead><tr><th style="width:130px">账号</th><th style="width:140px">分组</th><th>可管理的范围</th><th style="width:110px">注册时间</th><th style="width:76px">操作</th></tr></thead>
+          <tbody id="accRows"></tbody></table>
         </div>
       </div>
 
